@@ -42,7 +42,7 @@
     </div>
     <div
       v-show="
-        !!highlights.length &&
+        (highlights.length > 0 || (notNearest && formattedYValue !== '')) &&
         valueToShowWhenCollapsed !== 'none' &&
         valueToShowWhenCollapsed !== 'unit'
       "
@@ -200,6 +200,9 @@ export default {
         this
       );
       this.subscribeToStaleness(series.domainObject);
+      for (const eventName of ['add', 'remove', 'reset']) {
+        this.listenTo(series, eventName, () => this.updateDisplayedPoint(series), this);
+      }
       this.initialize();
     },
     onSeriesRemove(seriesToRemove) {
@@ -209,6 +212,7 @@ export default {
       if (seriesIndexToRemove === -1) {
         return;
       }
+      this.stopListening(seriesToRemove);
       this.seriesModels.splice(seriesIndexToRemove, 1);
     },
     getSeries(keyStringToFind) {
@@ -226,18 +230,7 @@ export default {
       this.seriesName = seriesObject.domainObject.name;
       this.nameWithUnit = seriesObject.nameWithUnit();
 
-      const closest = seriesObject.closest;
-      if (closest) {
-        this.formattedYValue = seriesObject.formatY(closest);
-        this.formattedXValue = seriesObject.formatX(closest);
-        this.mctLimitStateClass = closest.mctLimitState
-          ? getLimitClass(closest.mctLimitState, 'c-plot-limit--')
-          : '';
-      } else {
-        this.formattedYValue = '';
-        this.formattedXValue = '';
-        this.mctLimitStateClass = '';
-      }
+      this.updateDisplayedPoint(seriesObject);
 
       const stats = seriesObject.get('stats');
       if (stats) {
@@ -247,6 +240,20 @@ export default {
       } else {
         this.formattedYValueFromStats = '';
       }
+    },
+    updateDisplayedPoint(series) {
+      const data = series.getSeriesData();
+      const point = data.length ? series.closest ?? data.at(-1) : undefined;
+      if (point === this.displayedPoint) {
+        return;
+      }
+
+      this.displayedPoint = point;
+      this.formattedYValue = point ? series.formatY(point) : '';
+      this.formattedXValue = point ? series.formatX(point) : '';
+      this.mctLimitStateClass = point?.mctLimitState
+        ? getLimitClass(point.mctLimitState, 'c-plot-limit--')
+        : '';
     },
     updateColor(newColor) {
       this.colorAsHexString = newColor.asHexString();
