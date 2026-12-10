@@ -312,6 +312,7 @@ export default class PlotSeries extends Model {
    * data to series after reset.
    */
   reset(newData) {
+    delete this.closest;
     this.updateSeriesData([]);
     this.resetStats();
     this.emit('reset');
@@ -498,6 +499,9 @@ export default class PlotSeries extends Model {
    * @private
    */
   remove(point) {
+    if (this.closest === point) {
+      delete this.closest;
+    }
     let data = this.getSeriesData();
     const index = data.indexOf(point);
     data.splice(index, 1);

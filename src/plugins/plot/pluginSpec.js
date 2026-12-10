@@ -393,6 +393,33 @@ describe('the plugin', function () {
       expect(legend[0].innerHTML).toEqual('Test Object');
     });
 
+    it('shows the latest plot value in the legend without a highlighted point', async () => {
+      await telemetryPromise;
+      await nextTick();
+      const configId = openmct.objects.makeKeyString(testTelemetryObject.identifier);
+      const series = configStore.get(configId).series.models[0];
+      const value = element.querySelector('.plot-wrapper-collapsed-legend .plot-series-value span');
+      series.reset([
+        { utc: 1, 'some-key': 4 },
+        { utc: 3, 'some-key': 9 }
+      ]);
+      await nextTick();
+      expect(value.textContent.trim()).toBe('9');
+      expect(value.parentElement.style.display).not.toBe('none');
+
+      series.add({ utc: 2, 'some-key': 6 });
+      await nextTick();
+      expect(value.textContent.trim()).toBe('9');
+
+      series.add({ utc: 4, 'some-key': 0 });
+      await nextTick();
+      expect(value.textContent.trim()).toBe('0');
+
+      series.reset();
+      await nextTick();
+      expect(value.textContent.trim()).toBe('');
+    });
+
     it('Renders an expanded legend for every telemetry', async () => {
       await nextTick();
       let legendControl = element.querySelector(
